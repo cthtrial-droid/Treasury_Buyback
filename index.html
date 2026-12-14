@@ -32,6 +32,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}td.l{text-align:left}tr:
 .top{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-bottom:14px}.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}.box h4{margin:0 0 8px;font-size:13px}
 .hb{display:grid;grid-template-columns:200px 1fr 60px;gap:6px;align-items:center;margin:3px 0;font-size:12px}.hb .t{height:12px;background:var(--bar2);border-radius:2px;position:relative}.hb .t i{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:2px}
 .hb .nmx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb .vx{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}.seg button{font:inherit;font-size:12px;font-weight:400;padding:3px 10px;border:none;background:#fff;color:var(--sub);cursor:pointer}.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:var(--acc);color:#fff}
 .mini td,.mini th{padding:4px 6px;font-size:12px;position:static;cursor:default}.mini{min-width:0}
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.top{grid-template-columns:1fr}}
 </style>
@@ -51,7 +52,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}td.l{text-align:left}tr:
 
   <section class="panel on" id="p1">
     <div class="top">
-      <div class="box"><h4>공시금액 상위 15 — 체결누계 대비</h4><div id="topbars"></div></div>
+      <div class="box"><h4 style="display:flex;align-items:center;gap:8px">공시금액 상위 15 — 집행률
+        <span class="seg" style="margin-left:auto"><button data-t="all" class="on">전체</button><button data-t="open">집행 완료 제외</button></span></h4><div id="topbars"></div></div>
       <div class="box"><h4>마감 임박 (잔여 14일 이내, 집행 미완료)</h4><div id="soon"></div></div>
     </div>
     <div class="filters">
@@ -102,8 +104,12 @@ document.getElementById('kpis').innerHTML = [
 ].map(k => `<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join('');
 
 // 상위 15 막대
-const topL = act.filter(x => x.amount).slice(0, 15);
-document.getElementById('topbars').innerHTML = topL.map(x => `<div class="hb"><span class="nmx" title="${x.name}">${x.name} <span class="cd">${eok(x.amount)}억</span></span><span class="t"><i style="width:${Math.min(x.exec_pct || 0, 100)}%"></i><u style="position:absolute;top:-2px;bottom:-2px;width:2px;background:#d14b00;left:${Math.min(x.elapsed_pct, 100)}%"></u></span><span class="vx">${pc(x.exec_pct)}</span></div>`).join('') + '<div class="legend">막대 = 집행률(체결누계 ÷ 공시금액), 주황선 = 기간 경과율</div>';
+function drawTop(mode) {
+const topL = act.filter(x => x.amount && (mode !== 'open' || !x.done)).slice(0, 15);
+document.getElementById('topbars').innerHTML = topL.map(x => `<div class="hb"><span class="nmx" title="${x.name}">${x.name} <span class="cd">${eok(x.amount)}억</span></span><span class="t"><i style="width:${Math.min(x.exec_pct || 0, 100)}%"></i><u style="position:absolute;top:-2px;bottom:-2px;width:2px;background:#d14b00;left:${Math.min(x.elapsed_pct, 100)}%"></u></span><span class="vx">${pc(x.exec_pct)}</span></div>`).join('') + '<div class="legend">막대 = 집행률(체결누계 ÷ 공시금액), 주황선 = 기간 경과율' + (mode === 'open' ? ` · 집행 완료 ${act.filter(x => x.done).length}건 제외` : '') + '</div>';
+}
+drawTop('all');
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { document.querySelectorAll('.seg button').forEach(e => e.classList.remove('on')); b.classList.add('on'); drawTop(b.dataset.t); });
 document.getElementById('soon').innerHTML = soonL.length ? `<table class="mini"><tr><th>종목</th><th>방식</th><th>종료일</th><th>잔여</th><th>공시(억)</th><th>집행률</th></tr>${soonL.sort((a, b) => a.days_left - b.days_left).slice(0, 12).map(x => `<tr><td class="l">${x.name}</td><td>${x.type}</td><td>${x.end}</td><td class="dl u">D-${x.days_left}</td><td class="n">${eok(x.amount)}</td><td class="n">${pc(x.exec_pct)}</td></tr>`).join('')}</table>` : '<div class="legend">해당 없음</div>';
 
 const COLS1 = [
