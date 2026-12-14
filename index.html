@@ -30,7 +30,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}td.l{text-align:left}tr:
 .legend{color:var(--sub);font-size:11.5px;margin:8px 2px}
 .doc{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 22px;line-height:1.75}.doc h3{margin:16px 0 6px;font-size:14px;color:var(--acc)}.doc table{min-width:0;width:auto}.doc td,.doc th{text-align:left;white-space:normal;cursor:default}
 .top{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-bottom:14px}.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}.box h4{margin:0 0 8px;font-size:13px}
-.hb{display:grid;grid-template-columns:200px 1fr 60px;gap:6px;align-items:center;margin:3px 0;font-size:12px}.hb .t{height:12px;background:var(--bar2);border-radius:2px;position:relative}.hb .t i{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:2px}
+.hb .rm{color:var(--ink);font-weight:600}.hsum{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}.hbh{color:var(--sub);font-size:11px}
+.hb{display:grid;grid-template-columns:190px 1fr 52px 78px;gap:6px;align-items:center;margin:3px 0;font-size:12px}.hb .t{height:12px;background:var(--bar2);border-radius:2px;position:relative}.hb .t i{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:2px}
 .hb .nmx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb .vx{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}.seg button{font:inherit;font-size:12px;font-weight:400;padding:3px 10px;border:none;background:#fff;color:var(--sub);cursor:pointer}.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:var(--acc);color:#fff}
 .mini td,.mini th{padding:4px 6px;font-size:12px;position:static;cursor:default}.mini{min-width:0}
@@ -106,7 +107,10 @@ document.getElementById('kpis').innerHTML = [
 // 상위 15 막대
 function drawTop(mode) {
 const topL = act.filter(x => x.amount && (mode !== 'open' || !x.done)).slice(0, 15);
-document.getElementById('topbars').innerHTML = topL.map(x => `<div class="hb"><span class="nmx" title="${x.name}">${x.name} <span class="cd">${eok(x.amount)}억</span></span><span class="t"><i style="width:${Math.min(x.exec_pct || 0, 100)}%"></i><u style="position:absolute;top:-2px;bottom:-2px;width:2px;background:#d14b00;left:${Math.min(x.elapsed_pct, 100)}%"></u></span><span class="vx">${pc(x.exec_pct)}</span></div>`).join('') + '<div class="legend">막대 = 집행률(체결누계 ÷ 공시금액), 주황선 = 기간 경과율' + (mode === 'open' ? ` · 집행 완료 ${act.filter(x => x.done).length}건 제외` : '') + '</div>';
+document.getElementById('topbars').innerHTML = '<div class="hb hbh"><span>종목 · 공시금액</span><span>집행률</span><span class="vx">집행</span><span class="vx">잔여 매입</span></div>' + topL.map(x => `<div class="hb"><span class="nmx" title="${x.name}">${x.name} <span class="cd">${eok(x.amount)}억</span></span><span class="t"><i style="width:${Math.min(x.exec_pct || 0, 100)}%"></i><u style="position:absolute;top:-2px;bottom:-2px;width:2px;background:#d14b00;left:${Math.min(x.elapsed_pct, 100)}%"></u></span><span class="vx">${pc(x.exec_pct)}</span><span class="vx rm">${x.remain_amt ? eok(x.remain_amt) + '억' : '–'}</span></div>`).join('')
+  + (() => { const r = topL.reduce((s, x) => s + (x.remain_amt || 0), 0);
+      return `<div class="hb hsum"><span class="nmx">상위 15 잔여 합계</span><span class="legend" style="margin:0">시장 전체 잔여 ${jo(S.active_remain)} 중 ${pc(r / S.active_remain * 100)}</span><span></span><span class="vx rm">${jo(r)}</span></div>`; })()
+  + '<div class="legend">막대 = 집행률(체결누계 ÷ 공시금액), 주황선 = 기간 경과율, 우측 = 잔여 매입액(직접: min[잔여수량×현재가, 공시금액−체결누계] / 신탁: 계약금액−체결누계)' + (mode === 'open' ? ` · 집행 완료 ${act.filter(x => x.done).length}건 제외` : '') + '</div>';
 }
 drawTop('all');
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { document.querySelectorAll('.seg button').forEach(e => e.classList.remove('on')); b.classList.add('on'); drawTop(b.dataset.t); });
